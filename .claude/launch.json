@@ -6,6 +6,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "prod",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start", "--", "-p", "3100"],
+      "port": 3100
+    },
+    {
+      "name": "prod-vercel-sim",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["VERCEL_ENV=production", "VERCEL_URL=bitec-headless-test.vercel.app", "npm", "run", "start", "--", "-p", "3101"],
+      "port": 3101
     }
   ]
 }
