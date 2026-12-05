@@ -1,4 +1,7 @@
 import { getPostBySlug } from "../../lib/news-activity";
+import { buildCanonicalPath, buildLanguageAlternates } from '../../lib/seoUrls';
+import { htmlToDescription, decodeEntities } from '../../lib/seoText';
+import { rewriteInternalLinks } from '../../lib/wpHtml';
 import ScriptLoader from '../../components/ScriptLoader';
 import Image from 'next/image';
 import ShareButtons from "../../components/ShareButtons";
@@ -17,15 +20,17 @@ export async function generateMetadata({ params }) {
   const post = await getPostBySlug(slug, 'en');
   if (!post) return {};
 
-  const title = post.title || 'News';
-  const description = ((post.excerpt || post.content || '')
-    .replace(/<[^>]*>/g, '')
-    .trim() || '').slice(0, 160);
+  const title = decodeEntities(post.title || 'News');
+  const description = htmlToDescription(post.excerpt || post.content || '');
   const image = post.featuredImage?.node?.sourceUrl;
 
   return {
     title,
     description,
+    alternates: {
+      canonical: buildCanonicalPath({ slug: `news/${slug}`, language: 'en' }),
+      languages: buildLanguageAlternates({ slug: `news/${slug}` }),
+    },
     openGraph: {
       type: 'article',
       title,
@@ -146,7 +151,7 @@ export default async function NewsPage({ params }) {
                 </header>
 
                 <main className="max-w-[1380px] mx-auto lg:py-[50px] py-[40px] px-[20px]">
-                    <div dangerouslySetInnerHTML={{ __html: post.content }} />
+                    <div dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(post.content) }} />
                 </main>
             </article>
 

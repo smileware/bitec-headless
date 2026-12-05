@@ -1,7 +1,15 @@
 import { getPageBySlug } from '../lib/api';
 import { resolvePageContext } from '../lib/pageContext';
+import { buildCanonicalPath, buildLanguageAlternates } from '../lib/seoUrls';
+import { buildBreadcrumb } from '../lib/structuredData';
+import { htmlToDescription, decodeEntities } from '../lib/seoText';
+import { resolveSeoMeta } from '../lib/rankMath';
+import { injectCounterEndValues } from '../lib/counterSsr';
+import { ensureSingleH1, rewriteInternalLinks } from '../lib/wpHtml';
+import JsonLd from '../components/JsonLd';
 import PrefetchedBlockContent from '../components/PrefetchedBlockContent';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { renamedSlug } from '../lib/slugRenames';
 
 // ISR: pages render on first request, then serve from cache and revalidate in
 // the background every 30 min. generateStaticParams returns no paths so the build
@@ -33,40 +41,62 @@ export async function generateMetadata({ params }) {
 
   try {
     const page = await getPageBySlug(actualSlug, language);
-    if (!page) return { title: 'BITEC' };
+    if (!page) return { title: { absolute: 'Page not found | BITEC' } };
 
-    const title =
+    // "/th" is the Thai home page; WP's page title there is just "Home".
+    const homeTitle =
+      actualSlug === '/' && language === 'th'
+        ? { absolute: 'ศูนย์นิทรรศการและการประชุมไบเทค | BITEC Bangkok' }
+        : null;
+
+    const pageTitle = decodeEntities(
       (language === 'th' && page.translations?.[0]?.title) ||
-      page.title ||
-      'Page';
+        page.title ||
+        'Page'
+    );
     const rawContent =
       (language === 'th' && page.translations?.[0]?.content) ||
       page.content ||
       '';
-    const description = (rawContent.replace(/<[^>]*>/g, '').trim() || '').slice(
-      0,
-      160
-    );
-    const image = page.featuredImage?.node?.sourceUrl;
+    const isHome = actualSlug === '/';
+
+    // Rank Math (edited by BX in WordPress) wins when it has a value; our
+    // derived title/description are the fallback. Home keeps its curated text.
+    const seo = await resolveSeoMeta({
+      slug: actualSlug,
+      language,
+      pageTitle,
+      fallbackTitle: homeTitle || pageTitle,
+      fallbackDescription: htmlToDescription(rawContent),
+      fallbackImage: page.featuredImage?.node?.sourceUrl,
+      keepFallbackDescription: isHome,
+    });
+    const socialTitle =
+      typeof seo.title === 'string' ? `${seo.title} | BITEC` : seo.title.absolute;
+    const canonical = buildCanonicalPath({ slug: actualSlug, language });
+    const languages = buildLanguageAlternates({ slug: actualSlug });
 
     return {
-      title,
-      description,
+      title: seo.title,
+      description: seo.description,
+      alternates: { canonical, languages },
+      ...(seo.noindex ? { robots: { index: false, follow: true } } : {}),
       openGraph: {
         type: 'website',
-        title,
-        description,
-        images: image ? [{ url: image }] : undefined,
+        title: socialTitle,
+        description: seo.description,
+        url: canonical,
+        images: seo.image ? [{ url: seo.image }] : undefined,
       },
       twitter: {
         card: 'summary_large_image',
-        title,
-        description,
-        images: image ? [image] : undefined,
+        title: socialTitle,
+        description: seo.description,
+        images: seo.image ? [seo.image] : undefined,
       },
     };
   } catch {
-    return { title: 'BITEC' };
+    return { title: { absolute: 'BITEC' } };
   }
 }
 
@@ -92,6 +122,11 @@ async function DynamicPageContent({ params }) {
 
   const page = await getPageBySlug(actualSlug, language);
   if (!page) {
+    // Old URL of a page whose slug was renamed in WordPress → 308 to the new one.
+    const renamed = renamedSlug(actualSlug);
+    if (renamed !== actualSlug && (await getPageBySlug(renamed, language))) {
+      permanentRedirect(buildCanonicalPath({ slug: renamed, language }));
+    }
     notFound();
   }
 
@@ -103,14 +138,28 @@ async function DynamicPageContent({ params }) {
     displayCss = translation.greenshiftInlineCss || page.greenshiftInlineCss;
   }
 
+  // Put real counter values in the server HTML so crawlers/LLMs read the actual
+  // figures instead of the "0" placeholder (client animation still runs).
+  displayBlocks = injectCounterEndValues(displayBlocks);
+  // SEO audit #11 (one H1 per page) and #2 (no links to vercel.app / backend).
+  displayBlocks = ensureSingleH1(rewriteInternalLinks(displayBlocks));
+
   const { slug: pageSlug, isTH, language: lang } = resolvePageContext({
     actualSlug,
     language,
   });
 
+  const pageTitle =
+    (language === 'th' && page.translations?.[0]?.title) || page.title || '';
+  const breadcrumb = buildBreadcrumb({
+    canonicalPath: buildCanonicalPath({ slug: actualSlug, language }),
+    title: pageTitle,
+  });
+
   // Single hydrated tree only — no BlockRenderer Suspense fallback without RQ state.
   return (
     <div>
+      {breadcrumb && <JsonLd data={breadcrumb} id="schema-breadcrumb" />}
       {displayCss && (
         <style dangerouslySetInnerHTML={{ __html: displayCss }} />
       )}
@@ -131,5 +180,9 @@ export default function DynamicPage({ params }) {
   // `#S:n` placeholder (accordions unclickable, footer empty). Awaiting directly
   // is the only configuration where content actually renders. ISR caches the
   // result so warm pages stay fast; footer parallelism is handled in layout.js.
+  //
+  // Do NOT add a loading.js here or in src/app: it is an implicit Suspense
+  // boundary, so the response starts streaming with HTTP 200 before notFound()
+  // runs, and every missing URL becomes a soft 404 (200 + NotFoundState).
   return <DynamicPageContent params={params} />;
 }

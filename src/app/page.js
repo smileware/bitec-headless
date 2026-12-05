@@ -1,12 +1,36 @@
 import { getPageBySlug } from './lib/api';
 import { resolvePageContext } from './lib/pageContext';
 import PrefetchedBlockContent from './components/PrefetchedBlockContent';
+import { injectCounterEndValues } from './lib/counterSsr';
+import { ensureSingleH1, rewriteInternalLinks } from './lib/wpHtml';
+import { resolveSeoMeta } from './lib/rankMath';
 import { notFound } from 'next/navigation';
 
 export const revalidate = 7200;
 
-// No heavy generateMetadata on `/` — layout site metadata paints first.
-// getPageBySlug only runs inside HomeContent (behind Suspense).
+// Home metadata: layout supplies the default title/description; this only adds
+// what Rank Math knows (a customised title, noindex, og:image). It does not
+// call getPageBySlug, and the Rank Math request is cached with the page (ISR).
+export async function generateMetadata() {
+  const seo = await resolveSeoMeta({
+    slug: '/',
+    language: null,
+    pageTitle: 'Home',
+    fallbackTitle: null,
+    fallbackDescription: null,
+    keepFallbackDescription: true,
+  });
+  return {
+    ...(seo.title ? { title: seo.title } : {}),
+    ...(seo.noindex ? { robots: { index: false, follow: true } } : {}),
+    ...(seo.image
+      ? {
+          openGraph: { type: 'website', url: '/', images: [{ url: seo.image }] },
+          twitter: { card: 'summary_large_image', images: [seo.image] },
+        }
+      : {}),
+  };
+}
 
 async function HomeContent() {
   const page = await getPageBySlug('/', null);
@@ -14,6 +38,12 @@ async function HomeContent() {
   if (!page) {
     notFound();
   }
+
+  // Same server-side clean-up as the [...slug] pages: real counter values,
+  // one H1, and no links to the vercel.app / WordPress backend hosts.
+  const content = ensureSingleH1(
+    rewriteInternalLinks(injectCounterEndValues(page.content))
+  );
 
   const { slug, isTH, language } = resolvePageContext({
     actualSlug: '/',
@@ -28,7 +58,7 @@ async function HomeContent() {
         <style dangerouslySetInnerHTML={{ __html: page.greenshiftInlineCss }} />
       )}
       <PrefetchedBlockContent
-        content={page.content}
+        content={content}
         slug={slug}
         isTH={isTH}
         language={language}

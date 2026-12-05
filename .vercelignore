@@ -1,0 +1,8 @@
+# Never upload local secrets or personal tooling with `vercel deploy`.
+.env*
+.vercel
+.agents
+.claude
+.cursor
+HANDOFF.md
+skills-lock.json

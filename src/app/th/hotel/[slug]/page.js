@@ -1,6 +1,9 @@
 // TODO: Add WPML content on custom field on each post or ctp.
 
 import { getHotelBySlug } from "../../../lib/hotel";
+import { buildCanonicalPath, buildLanguageAlternates } from "../../../lib/seoUrls";
+import { htmlToDescription, decodeEntities } from "../../../lib/seoText";
+import { rewriteInternalLinks } from "../../../lib/wpHtml";
 import ScriptLoader from '../../../components/ScriptLoader';
 import Image from 'next/image';
 import ShareButtons from "../../../components/ShareButtons";
@@ -18,15 +21,17 @@ export async function generateMetadata({ params }) {
   const hotel = await getHotelBySlug(slug);
   if (!hotel) return {};
 
-  const title = hotel.title || 'Hotel';
-  const description = ((hotel.hotelDetail?.hotelContent?.map?.(s => s?.hotelContent)?.join(' ') || '')
-    .replace(/<[^>]*>/g, '')
-    .trim() || '').slice(0, 160);
+  const title = decodeEntities(hotel.title || 'Hotel');
+  const description = htmlToDescription(hotel.hotelDetail?.hotelContent?.map?.(s => s?.hotelContent)?.join(' ') || '');
   const image = hotel.featuredImage?.node?.sourceUrl;
 
   return {
     title,
     description,
+    alternates: {
+      canonical: buildCanonicalPath({ slug: `hotel/${slug}`, language: 'th' }),
+      languages: buildLanguageAlternates({ slug: `hotel/${slug}` }),
+    },
     openGraph: {
       type: 'website',
       title,
@@ -222,7 +227,7 @@ export default async function HotelPage({ params }) {
                                                     <div className="pb-[20px]">
                                                         <div 
                                                             className="text-[#454545] text-[20px] font-[400] leading-[1.4] entry-content"
-                                                            dangerouslySetInnerHTML={{ __html: contentItem.hotelContent }}
+                                                            dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(contentItem.hotelContent) }}
                                                         />
                                                     </div>
                                                 )}
@@ -243,7 +248,7 @@ export default async function HotelPage({ params }) {
                                             {contentItem.hotelContent && (
                                                 <div 
                                                     className="text-[#454545] text-[25px] font-[400] leading-[1.4]"
-                                                    dangerouslySetInnerHTML={{ __html: contentItem.hotelContent }}
+                                                    dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(contentItem.hotelContent) }}
                                                 />
                                             )}
                                         </div>

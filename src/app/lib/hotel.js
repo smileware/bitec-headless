@@ -52,7 +52,7 @@ async function getHotelBySlugRaw(slug) {
                         title
                         target
                     }
-                    hotelGallery {
+                    hotelGallery(first: 100) {
                         nodes {
                             sourceUrl
                             altText

@@ -1,5 +1,6 @@
 import { gql } from "graphql-request";
 import { requestGraphQL } from "./api";
+import { rewriteInternalLinks } from "./wpHtml";
 
 const FOOTER_QUERY = gql`
     query GetFooterReusableBlock {
@@ -40,6 +41,12 @@ async function getCachedFooterData({ signal } = {}) {
     });
     return {
         ...reusableBlock,
+        // Footer links were hard-coded to bitec-headless.vercel.app in WordPress.
+        content: rewriteInternalLinks(reusableBlock?.content),
+        translations: (reusableBlock?.translations || []).map((t) => ({
+            ...t,
+            content: rewriteInternalLinks(t?.content),
+        })),
         processedStyles: processEnqueuedStylesheets(reusableBlock?.enqueuedStylesheets?.edges || []),
         processedScripts: processEnqueuedScripts(reusableBlock?.enqueuedScripts?.edges || []),
     };

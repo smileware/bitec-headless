@@ -24,7 +24,7 @@ async function getGalleryBySlugRaw(slug, language = 'en') {
                 }
                 galleryUpload {
                     fieldGroupName
-                    galleryUpload {
+                    galleryUpload(first: 100) {
                         nodes {
                             altText
                             sourceUrl
@@ -42,7 +42,7 @@ async function getGalleryBySlugRaw(slug, language = 'en') {
                     }
                     galleryUpload {
                         fieldGroupName
-                        galleryUpload {
+                        galleryUpload(first: 100) {
                             nodes {
                                 altText
                                 sourceUrl

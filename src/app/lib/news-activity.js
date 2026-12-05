@@ -117,9 +117,13 @@ async function postExistsInRest(slug, language) {
     url.searchParams.set('per_page', '1');
     url.searchParams.set('_fields', 'id');
 
+    // Must stay cacheable: this runs inside an ISR detail route, where a
+    // `cache: 'no-store'` fetch throws DYNAMIC_SERVER_USAGE and turns a
+    // missing slug into an HTTP 500 instead of a 404. A short revalidate keeps
+    // the "does it exist?" answer fresh enough for newly published posts.
     const response = await fetch(url, {
         headers: { Accept: 'application/json' },
-        cache: 'no-store',
+        next: { revalidate: 60 },
     });
 
     if (!response.ok) {

@@ -20,6 +20,17 @@ const nextConfig = {
   // Enable compression
   compress: true,
   // swcMinify is now default in Next.js 16, no need to specify
+  async redirects() {
+    return [
+      // De-duplicate the English "/en" prefix. English is served at the root,
+      // so "/en" and "/en/<path>" are duplicate copies of "/" and "/<path>".
+      // Permanent 301 so Google consolidates to the canonical root URLs.
+      // NOTE: this is safe because "en" is a language prefix handled by the
+      // catch-all, never a real WordPress slug. Thai ("/th") is untouched.
+      { source: '/en', destination: '/', permanent: true },
+      { source: '/en/:path*', destination: '/:path*', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

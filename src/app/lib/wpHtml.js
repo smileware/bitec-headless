@@ -1,0 +1,77 @@
+/**
+ * Server-side clean-ups for HTML that comes from WordPress (GreenShift blocks,
+ * the footer reusable block, CPT bodies) before it is rendered.
+ *
+ * Pure string → string functions: the same output is produced on the server
+ * and in any client re-render, so they cannot cause hydration mismatches.
+ */
+
+// Hosts that must never appear in visitor-facing links (SEO audit item #2):
+// the old Vercel project domain / its deployment URLs, and the WordPress backend.
+const VERCEL_HOST = /^bitec-headless(?:-[a-z0-9-]+)?\.vercel\.app$/i;
+const WP_BACKEND_HOST = 'wordpress-1328545-5763448.cloudwaysapps.com';
+
+// Backend paths that only exist on WordPress (media, PDFs, admin, API): those
+// links must keep pointing at the backend or they would 404 on the frontend.
+const WP_ONLY_PATH = /^\/(?:wp-content|wp-admin|wp-includes|wp-json|wp-login\.php|xmlrpc\.php)(?:\/|$)/i;
+
+function toFrontendPath(rawPath) {
+  // Split off ?query / #hash so trailing-slash clean-up only touches the path.
+  const match = /^([^?#]*)(.*)$/.exec(rawPath || '');
+  let path = match[1] || '/';
+  const rest = match[2] || '';
+
+  // English lives at the root; "/en" is a duplicate prefix (308 in next.config).
+  path = path.replace(/^\/en(?=\/|$)/i, '') || '/';
+  // The frontend serves paths without a trailing slash (otherwise a 308 hop).
+  if (path.length > 1) path = path.replace(/\/+$/, '');
+
+  return `${path}${rest}`;
+}
+
+/**
+ * Rewrite absolute links to the old Vercel domain or the WordPress backend into
+ * root-relative frontend links, e.g.
+ *   https://bitec-headless.vercel.app/about-bitec#awards → /about-bitec#awards
+ *   https://wordpress-…cloudwaysapps.com/th/contact/     → /th/contact
+ * Media/PDF links under /wp-content stay on the backend (they only exist there).
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+export function rewriteInternalLinks(html) {
+  if (!html || typeof html !== 'string') return html;
+
+  return html.replace(
+    /(\bhref=)(["'])(https?:)?\/\/([^/"'?#]+)([^"']*)\2/gi,
+    (match, attr, quote, _scheme, host, rest) => {
+      const isVercel = VERCEL_HOST.test(host);
+      const isBackend = host.toLowerCase() === WP_BACKEND_HOST;
+      if (!isVercel && !isBackend) return match;
+
+      const path = rest.startsWith('/') ? rest : `/${rest}`;
+      if (isBackend && WP_ONLY_PATH.test(path)) return match;
+
+      return `${attr}${quote}${toFrontendPath(path)}${quote}`;
+    }
+  );
+}
+
+/**
+ * Give a CMS page exactly one <h1> (SEO audit item #11). Editors build page
+ * titles with GreenShift "Heading" blocks set to H2, so pages had no H1 at all.
+ * When the content has no <h1>, the first <h2> is promoted. GreenShift styles
+ * headings by their #id / class, not by tag, so the look does not change.
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+export function ensureSingleH1(html) {
+  if (!html || typeof html !== 'string') return html;
+  if (/<h1[\s>]/i.test(html)) return html;
+
+  return html.replace(
+    /<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/i,
+    (match, attrs = '', inner) => `<h1${attrs}>${inner}</h1>`
+  );
+}

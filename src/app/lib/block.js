@@ -1,5 +1,6 @@
 import { gql } from "graphql-request";
 import { graphQLClient, requestGraphQL } from "./api";
+import { slugCandidates } from "./slugRenames";
 
 function handleBlockRequestError(error, options, fallback, message) {
     // A 1.5s prefetch-budget cancellation is expected: the client continues
@@ -560,12 +561,16 @@ export async function GetPageWithTabToAccordion(slug, options = {}) {
             }
         }
     `;
-    const variables = { uri: slug };
+    // The Plan an Event slug is being renamed in WordPress (plan-and-event →
+    // plan-an-event); try the new slug first, then the old one.
     let data;
-    try {
-        data = await requestGraphQL(query, variables, withPageCacheTags(slug, options));
-    } catch (error) {
-        return handleBlockRequestError(error, options, null, "GraphQL fetch error:");
+    for (const uri of slugCandidates(slug)) {
+        try {
+            data = await requestGraphQL(query, { uri }, withPageCacheTags(uri, options));
+        } catch (error) {
+            return handleBlockRequestError(error, options, null, "GraphQL fetch error:");
+        }
+        if (data?.pageBy) break;
     }
     const blocks = data?.pageBy?.editorBlocks || [];
     const tabBlock = blocks.find((block) => block?.blockTabToAccordion);

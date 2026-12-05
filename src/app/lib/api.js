@@ -306,6 +306,65 @@ export async function getGlobalStyle() {
 }
 
 
+/**
+ * Collect published URIs for the sitemap, fail-safe.
+ *
+ * Returns language-neutral slugs (no "/th" prefix) + lastmod where available.
+ * Each content type is queried independently so one slow/failing type never
+ * takes the whole sitemap down (WP can cold-fail — see project memory). On a
+ * total failure the caller still has the hardcoded core routes.
+ *
+ * @returns {Promise<Array<{ slug: string, lastmod?: string, type: string }>>}
+ */
+export async function getSitemapEntries() {
+  const entries = [];
+
+  // Pages (WPGraphQL exposes uri/slug/modified on the Page type).
+  try {
+    const data = await graphQLClient.request(gql`
+      query SitemapPages {
+        pages(first: 200, where: { status: PUBLISH }) {
+          nodes { uri modified }
+        }
+      }
+    `);
+    for (const n of data?.pages?.nodes || []) {
+      // uri comes as "/about-bitec/" — normalise to "about-bitec".
+      const slug = (n?.uri || '').replace(/^\/+|\/+$/g, '');
+      if (slug) entries.push({ slug, lastmod: n?.modified, type: 'page' });
+    }
+  } catch {
+    /* keep going with whatever we have */
+  }
+
+  // CPT lists: posts(news), events, galleries, hotels. Each is best-effort.
+  const cptQueries = [
+    { field: 'posts', prefix: 'news' },
+    { field: 'events', prefix: 'event' },
+    { field: 'galleries', prefix: 'gallery' },
+    { field: 'hotels', prefix: 'hotel' },
+  ];
+  for (const { field, prefix } of cptQueries) {
+    try {
+      const data = await graphQLClient.request(gql`
+        query SitemapCpt {
+          ${field}(first: 300, where: { status: PUBLISH }) {
+            nodes { slug modified }
+          }
+        }
+      `);
+      for (const n of data?.[field]?.nodes || []) {
+        const s = (n?.slug || '').replace(/^\/+|\/+$/g, '');
+        if (s) entries.push({ slug: `${prefix}/${s}`, lastmod: n?.modified, type: prefix });
+      }
+    } catch {
+      /* skip this CPT */
+    }
+  }
+
+  return entries;
+}
+
 async function fetchPageBySlug(slug, language = null) {
   const query = gql`
     query GetPageBySlug($uri: String!) {

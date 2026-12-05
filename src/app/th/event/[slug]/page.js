@@ -1,4 +1,7 @@
 import { getEventBySlug, getRelatedEvents } from "../../../lib/event";
+import { buildCanonicalPath, buildLanguageAlternates } from "../../../lib/seoUrls";
+import { htmlToDescription, decodeEntities } from "../../../lib/seoText";
+import { rewriteInternalLinks } from "../../../lib/wpHtml";
 import ScriptLoader from "../../../components/ScriptLoader";
 import Image from 'next/image';
 import ShareButtons from "../../../components/ShareButtons";
@@ -16,15 +19,17 @@ export async function generateMetadata({ params }) {
   const event = await getEventBySlug(slug);
   if (!event) return {};
 
-  const title = event.translations?.[0]?.title || event.title || 'อีเวนต์';
-  const description = ((event.content || '')
-    .replace(/<[^>]*>/g, '')
-    .trim() || '').slice(0, 160);
+  const title = decodeEntities(event.translations?.[0]?.title || event.title || 'อีเวนต์');
+  const description = htmlToDescription(event.content || '');
   const image = event.featuredImage?.node?.sourceUrl;
 
   return {
     title,
     description,
+    alternates: {
+      canonical: buildCanonicalPath({ slug: `event/${slug}`, language: 'th' }),
+      languages: buildLanguageAlternates({ slug: `event/${slug}` }),
+    },
     openGraph: {
       type: 'website',
       title,
@@ -312,7 +317,7 @@ export default async function EventPage({ params }) {
                         <rect x="35" y="97" width="35" height="35" transform="rotate(180 35 97)" fill="#BB0D29"/>
                     </svg>
                     <div className="max-w-[1380px] mx-auto lg:py-[100px] py-[40px] px-[20px]">
-                        <div dangerouslySetInnerHTML={{ __html: event.translations[0].content }} />
+                        <div dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(event.translations[0].content) }} />
                     </div>
                 </div>
                 

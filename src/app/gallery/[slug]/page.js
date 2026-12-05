@@ -1,4 +1,6 @@
 import { getGalleryBySlug } from "../../lib/gallery";
+import { buildCanonicalPath, buildLanguageAlternates } from '../../lib/seoUrls';
+import { decodeEntities } from '../../lib/seoText';
 import Image from 'next/image';
 import ShareButtons from "../../components/ShareButtons";
 import GallerySwiper from '../../components/GallerySwiper';
@@ -15,7 +17,7 @@ export async function generateMetadata({ params }) {
   const gallery = await getGalleryBySlug(slug, 'en');
   if (!gallery) return {};
 
-  const title = gallery.title || 'Gallery';
+  const title = decodeEntities(gallery.title || 'Gallery');
   const description = '';
   const image = gallery?.featuredImage?.node?.sourceUrl
     || gallery?.galleryUpload?.galleryUpload?.nodes?.[0]?.sourceUrl;
@@ -23,6 +25,10 @@ export async function generateMetadata({ params }) {
   return {
     title,
     description,
+    alternates: {
+      canonical: buildCanonicalPath({ slug: `gallery/${slug}`, language: 'en' }),
+      languages: buildLanguageAlternates({ slug: `gallery/${slug}` }),
+    },
     openGraph: {
       type: 'website',
       title,
