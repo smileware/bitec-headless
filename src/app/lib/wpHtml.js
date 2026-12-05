@@ -6,6 +6,8 @@
  * and in any client re-render, so they cannot cause hydration mismatches.
  */
 
+import { renamedSlug } from './slugRenames';
+
 // Hosts that must never appear in visitor-facing links (SEO audit item #2):
 // the old Vercel project domain / its deployment URLs, and the WordPress backend.
 const VERCEL_HOST = /^bitec-headless(?:-[a-z0-9-]+)?\.vercel\.app$/i;
@@ -25,6 +27,9 @@ function toFrontendPath(rawPath) {
   path = path.replace(/^\/en(?=\/|$)/i, '') || '/';
   // The frontend serves paths without a trailing slash (otherwise a 308 hop).
   if (path.length > 1) path = path.replace(/\/+$/, '');
+  // Renamed WordPress slugs (/plan-and-event → /plan-an-event): link straight
+  // to the new URL instead of through a 308.
+  path = renamedSlug(path);
 
   return `${path}${rest}`;
 }
@@ -34,6 +39,7 @@ function toFrontendPath(rawPath) {
  * root-relative frontend links, e.g.
  *   https://bitec-headless.vercel.app/about-bitec#awards → /about-bitec#awards
  *   https://wordpress-…cloudwaysapps.com/th/contact/     → /th/contact
+ *   /plan-and-event/exhibition/                         → /plan-an-event/exhibition/
  * Media/PDF links under /wp-content stay on the backend (they only exist there).
  *
  * @param {string} html
@@ -42,19 +48,30 @@ function toFrontendPath(rawPath) {
 export function rewriteInternalLinks(html) {
   if (!html || typeof html !== 'string') return html;
 
-  return html.replace(
-    /(\bhref=)(["'])(https?:)?\/\/([^/"'?#]+)([^"']*)\2/gi,
-    (match, attr, quote, _scheme, host, rest) => {
-      const isVercel = VERCEL_HOST.test(host);
-      const isBackend = host.toLowerCase() === WP_BACKEND_HOST;
-      if (!isVercel && !isBackend) return match;
+  return html
+    .replace(
+      /(\bhref=)(["'])(https?:)?\/\/([^/"'?#]+)([^"']*)\2/gi,
+      (match, attr, quote, _scheme, host, rest) => {
+        const isVercel = VERCEL_HOST.test(host);
+        const isBackend = host.toLowerCase() === WP_BACKEND_HOST;
+        if (!isVercel && !isBackend) return match;
 
-      const path = rest.startsWith('/') ? rest : `/${rest}`;
-      if (isBackend && WP_ONLY_PATH.test(path)) return match;
+        const path = rest.startsWith('/') ? rest : `/${rest}`;
+        if (isBackend && WP_ONLY_PATH.test(path)) return match;
 
-      return `${attr}${quote}${toFrontendPath(path)}${quote}`;
-    }
-  );
+        return `${attr}${quote}${toFrontendPath(path)}${quote}`;
+      }
+    )
+    .replace(
+      // Root-relative links that still use a renamed slug.
+      /(\bhref=)(["'])(\/(?!\/)[^"']*)\2/gi,
+      (match, attr, quote, href) => {
+        if (WP_ONLY_PATH.test(href)) return match;
+        const [, path, rest] = /^([^?#]*)(.*)$/.exec(href);
+        const renamed = renamedSlug(path);
+        return renamed === path ? match : `${attr}${quote}${renamed}${rest}${quote}`;
+      }
+    );
 }
 
 /**

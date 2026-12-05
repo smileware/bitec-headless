@@ -22,6 +22,15 @@ const nextConfig = {
   // swcMinify is now default in Next.js 16, no need to specify
   async redirects() {
     return [
+      // SEO audit #2: the public Vercel alias is a full, indexable copy of the
+      // site. Send it to the canonical domain. (The team/git aliases are behind
+      // Vercel Authentication; per-deployment URLs stay reachable for checks.)
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'bitec-headless.vercel.app' }],
+        destination: 'https://www.bitec.co.th/:path*',
+        permanent: true,
+      },
       // De-duplicate the English "/en" prefix. English is served at the root,
       // so "/en" and "/en/<path>" are duplicate copies of "/" and "/<path>".
       // Permanent 301 so Google consolidates to the canonical root URLs.

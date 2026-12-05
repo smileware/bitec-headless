@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: BITEC Headless Origin Controls
- * Description: Lean event REST API, targeted Next.js revalidation, and an optional GraphQL origin gate.
- * Version: 1.1.0
+ * Description: Lean event REST API, targeted Next.js revalidation, an optional GraphQL origin gate, and a hidden public user list.
+ * Version: 1.2.0
  */
 
 defined('ABSPATH') || exit;
@@ -411,3 +411,20 @@ function bitec_headless_send_revalidation() {
     }
 }
 add_action('shutdown', 'bitec_headless_send_revalidation', 20);
+
+/**
+ * SEO audit #13: anonymous visitors must not be able to list WordPress users
+ * (GET /wp-json/wp/v2/users exposes usernames). Logged-in users keep the
+ * routes, because the block editor uses them for the author picker.
+ */
+add_filter('rest_endpoints', function ($endpoints) {
+    if (is_user_logged_in()) {
+        return $endpoints;
+    }
+    foreach (array_keys($endpoints) as $route) {
+        if (preg_match('#^/wp/v2/users(?:/|$)#', $route)) {
+            unset($endpoints[$route]);
+        }
+    }
+    return $endpoints;
+});
