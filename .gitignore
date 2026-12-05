@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local agent tooling and notes (keep out of this public repo)
+HANDOFF.md
+.agents/
+.claude/skills/
+skills-lock.json
