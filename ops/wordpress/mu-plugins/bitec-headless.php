@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: BITEC Headless Origin Controls
- * Description: Lean event REST API, targeted Next.js revalidation, an optional GraphQL origin gate, and a hidden public user list.
- * Version: 1.2.0
+ * Description: Lean event REST API, targeted Next.js revalidation, an optional GraphQL origin gate, a hidden public user list, and 301s from public backend pages to the frontend.
+ * Version: 1.3.0
  */
 
 defined('ABSPATH') || exit;
@@ -428,3 +428,111 @@ add_filter('rest_endpoints', function ($endpoints) {
     }
     return $endpoints;
 });
+
+/**
+ * SEO audit #2/#9: the backend renders a full copy of the site. Send anonymous
+ * visitors (and crawlers) on public pages to the same page on the frontend with
+ * a 301, so links that still point at the backend pass their value to www.
+ *
+ * Never redirected: logged-in users (previews, "View page"), wp-admin, AJAX,
+ * cron, REST (/wp-json, incl. Rank Math getHead), GraphQL, feeds, robots and
+ * sitemaps, and files under /wp-content (served by the web server, not WP).
+ * Requests that have no frontend equivalent (search, 404, author…) are left
+ * alone; the backend's noindex header still covers them.
+ *
+ * Kill switch: define('BITEC_BACKEND_REDIRECT_DISABLED', true) in wp-config.php.
+ * Frontend origin: BITEC_FRONTEND_URL (default https://www.bitec.co.th).
+ */
+function bitec_headless_frontend_path() {
+    $language_prefix = apply_filters('wpml_current_language', null) === 'th' ? '/th' : '';
+
+    if (is_front_page()) {
+        return $language_prefix === '' ? '/' : $language_prefix;
+    }
+
+    if (is_singular()) {
+        $post = get_queried_object();
+        if (!$post instanceof WP_Post || $post->post_status !== 'publish') {
+            return null;
+        }
+        if ($post->post_type === 'page') {
+            $uri = trim((string) get_page_uri($post), '/');
+            return $uri === '' ? ($language_prefix === '' ? '/' : $language_prefix) : $language_prefix . '/' . $uri;
+        }
+        $prefixes = array('post' => 'news', 'event' => 'event', 'gallery' => 'gallery', 'hotel' => 'hotel');
+        if (isset($prefixes[$post->post_type]) && $post->post_name !== '') {
+            return $language_prefix . '/' . $prefixes[$post->post_type] . '/' . $post->post_name;
+        }
+        return null;
+    }
+
+    $archives = array(
+        'post' => '/news-and-activity',
+        'event' => '/whats-on',
+        'gallery' => '/gallery',
+        'hotel' => '/visitor-guide',
+    );
+    if (is_home() || is_category() || is_tag()) {
+        return $language_prefix . $archives['post'];
+    }
+    foreach (array('event', 'gallery', 'hotel') as $post_type) {
+        if (is_post_type_archive($post_type)) {
+            return $language_prefix . $archives[$post_type];
+        }
+    }
+    $taxonomies = array(
+        'event-category' => 'event',
+        'event-location' => 'event',
+        'gallery-type' => 'gallery',
+        'hotel-category' => 'hotel',
+    );
+    foreach ($taxonomies as $taxonomy => $post_type) {
+        if (is_tax($taxonomy)) {
+            return $language_prefix . $archives[$post_type];
+        }
+    }
+    return null;
+}
+
+function bitec_headless_redirect_backend_pages() {
+    if (defined('BITEC_BACKEND_REDIRECT_DISABLED') && BITEC_BACKEND_REDIRECT_DISABLED) {
+        return;
+    }
+    if (is_user_logged_in() || is_admin() || wp_doing_ajax() || wp_doing_cron()) {
+        return;
+    }
+    if ((defined('REST_REQUEST') && REST_REQUEST) || (function_exists('is_graphql_http_request') && is_graphql_http_request())) {
+        return;
+    }
+    if (is_preview() || is_customize_preview() || is_feed() || is_robots() || is_trackback() || is_embed()) {
+        return;
+    }
+    $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
+    if ($method !== 'GET' && $method !== 'HEAD') {
+        return;
+    }
+    $request_path = (string) wp_parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH);
+    if (preg_match('#^/(?:wp-|graphql|xmlrpc\.php)|\.(?:xml|xsl|txt)$#i', $request_path)) {
+        return;
+    }
+
+    $path = bitec_headless_frontend_path();
+    if ($path === null) {
+        return;
+    }
+
+    // Keep campaign parameters; drop WordPress query vars (?p=, ?lang=…).
+    $query = array();
+    foreach ($_GET as $key => $value) {
+        if (is_string($value) && preg_match('/^(?:utm_[a-z]+|gclid|fbclid)$/i', (string) $key)) {
+            $query[$key] = $value;
+        }
+    }
+    $frontend = defined('BITEC_FRONTEND_URL') ? rtrim((string) BITEC_FRONTEND_URL, '/') : 'https://www.bitec.co.th';
+    $target = $frontend . $path . ($query ? '?' . http_build_query($query) : '');
+
+    nocache_headers();
+    wp_redirect($target, 301, 'BITEC headless');
+    exit;
+}
+add_action('template_redirect', 'bitec_headless_redirect_backend_pages', 0);
