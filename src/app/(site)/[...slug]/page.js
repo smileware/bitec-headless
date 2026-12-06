@@ -142,15 +142,18 @@ async function DynamicPageContent({ params }) {
   // figures instead of the "0" placeholder (client animation still runs).
   displayBlocks = injectCounterEndValues(displayBlocks);
   // SEO audit #11 (one H1 per page) and #2 (no links to vercel.app / backend).
-  displayBlocks = ensureSingleH1(rewriteInternalLinks(displayBlocks));
+  const pageTitle =
+    (language === 'th' && page.translations?.[0]?.title) || page.title || '';
+  displayBlocks = ensureSingleH1(
+    rewriteInternalLinks(displayBlocks),
+    decodeEntities(pageTitle)
+  );
 
   const { slug: pageSlug, isTH, language: lang } = resolvePageContext({
     actualSlug,
     language,
   });
 
-  const pageTitle =
-    (language === 'th' && page.translations?.[0]?.title) || page.title || '';
   const breadcrumb = buildBreadcrumb({
     canonicalPath: buildCanonicalPath({ slug: actualSlug, language }),
     title: pageTitle,

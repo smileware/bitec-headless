@@ -1,7 +1,7 @@
 import { getPostBySlug } from "../../../lib/news-activity";
 import { buildCanonicalPath, buildLanguageAlternates } from "../../../lib/seoUrls";
 import { htmlToDescription, decodeEntities } from "../../../lib/seoText";
-import { rewriteInternalLinks } from "../../../lib/wpHtml";
+import { rewriteInternalLinks, demoteH1 } from "../../../lib/wpHtml";
 import ScriptLoader from '../../../components/ScriptLoader';
 import Image from 'next/image';
 import ShareButtons from "../../../components/ShareButtons";
@@ -150,7 +150,7 @@ export default async function ThaiNewsPage({ params }) {
                 </header>
 
                 <main className="max-w-[1380px] mx-auto lg:py-[50px] py-[40px] px-[20px]">
-                    <div dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(post.content) }} />
+                    <div dangerouslySetInnerHTML={{ __html: demoteH1(rewriteInternalLinks(post.content)) }} />
                 </main>
             </article>
 

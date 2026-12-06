@@ -3,7 +3,7 @@
 import { getHotelBySlug } from "../../../lib/hotel";
 import { buildCanonicalPath, buildLanguageAlternates } from "../../../lib/seoUrls";
 import { htmlToDescription, decodeEntities } from "../../../lib/seoText";
-import { rewriteInternalLinks } from "../../../lib/wpHtml";
+import { rewriteInternalLinks, demoteH1 } from "../../../lib/wpHtml";
 import ScriptLoader from '../../../components/ScriptLoader';
 import Image from 'next/image';
 import ShareButtons from "../../../components/ShareButtons";
@@ -227,7 +227,7 @@ export default async function HotelPage({ params }) {
                                                     <div className="pb-[20px]">
                                                         <div 
                                                             className="text-[#454545] text-[20px] font-[400] leading-[1.4] entry-content"
-                                                            dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(contentItem.hotelContent) }}
+                                                            dangerouslySetInnerHTML={{ __html: demoteH1(rewriteInternalLinks(contentItem.hotelContent)) }}
                                                         />
                                                     </div>
                                                 )}
@@ -248,7 +248,7 @@ export default async function HotelPage({ params }) {
                                             {contentItem.hotelContent && (
                                                 <div 
                                                     className="text-[#454545] text-[25px] font-[400] leading-[1.4]"
-                                                    dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(contentItem.hotelContent) }}
+                                                    dangerouslySetInnerHTML={{ __html: demoteH1(rewriteInternalLinks(contentItem.hotelContent)) }}
                                                 />
                                             )}
                                         </div>

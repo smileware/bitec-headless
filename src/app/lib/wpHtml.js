@@ -91,12 +91,44 @@ export function rewriteInternalLinks(html) {
  * @param {string} html
  * @returns {string}
  */
-export function ensureSingleH1(html) {
+export function ensureSingleH1(html, fallbackTitle) {
   if (!html || typeof html !== 'string') return html;
   if (/<h1[\s>]/i.test(html)) return html;
 
-  return html.replace(
-    /<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/i,
-    (match, attrs = '', inner) => `<h1${attrs}>${inner}</h1>`
-  );
+  // Promote the first H2; pages built without H2s (SAMA Garden, BEAT Active)
+  // get their first H3 instead.
+  for (const level of ['h2', 'h3']) {
+    const heading = new RegExp(`<${level}(\\s[^>]*)?>([\\s\\S]*?)<\\/${level}>`, 'i');
+    if (heading.test(html)) {
+      return html.replace(heading, (match, attrs = '', inner) => `<h1${attrs}>${inner}</h1>`);
+    }
+  }
+
+  // No heading at all (e.g. Cookie Policy, plain paragraphs): give the page its
+  // title as a visually hidden H1 so it still has one for search engines and
+  // screen readers.
+  if (!fallbackTitle) return html;
+  return `<h1 class="sr-only">${escapeHtml(fallbackTitle)}</h1>${html}`;
+}
+
+/**
+ * Article/event/hotel bodies sit under a template that already renders the
+ * title as the page's H1, so any H1 an editor puts in the body becomes an H2
+ * (SEO audit #11: one H1 per page). Headings look the same either way: the
+ * site's CSS resets heading sizes and GreenShift styles them by class.
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+export function demoteH1(html) {
+  if (!html || typeof html !== 'string') return html;
+  return html.replace(/<(\/?)h1(?=[\s>])/gi, '<$1h2');
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }

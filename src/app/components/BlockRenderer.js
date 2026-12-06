@@ -39,16 +39,35 @@ const BLOCK_MAP = [
     { id: 'block-query-hotel-carousel', component: QueryHotelCarouselBlock },
     { id: 'block-recommended-hotel-carousel', component: RecommendedHotelCarouselBlock },
     { id: 'block-hotel-map', component: HotelMapBlock },
-    { id: 'block-simple-gallery-carousel', component: SimpleGalleryCarouselBlock, startsWith: true },
+    // ordinal: the component receives `blockOrdinal` (0 = first block of this
+    // type in the page), which matches the blockIndex its query data uses.
+    { id: 'block-simple-gallery-carousel', component: SimpleGalleryCarouselBlock, startsWith: true, ordinal: true },
     { id: 'block-display-gallery', component: GalleryBlock },
     { id: 'block-retail-information', component: RetailInformationBlock, startsWith: true },
 ];
 
 export default function BlockRenderer({ content }) {
-    
-    // Memoize the replace function to prevent recreation on every render
-    const replace = useMemo(() => {
-        return (domNode) => {
+
+    // Memoize parsed content to prevent re-parsing on every render
+    const parsedContent = useMemo(() => {
+        if (!content || typeof content !== 'string') {
+            return null;
+        }
+
+        // Per-parse count of `ordinal` blocks. html-react-parser calls replace in
+        // document order, so the count is the same on the server and the client.
+        const ordinals = new Map();
+        const renderBlock = (block, attribs) => {
+            const Component = block.component;
+            if (!block.ordinal) {
+                return <Component key={attribs.id} {...attribs} />;
+            }
+            const blockOrdinal = ordinals.get(block.id) || 0;
+            ordinals.set(block.id, blockOrdinal + 1);
+            return <Component key={attribs.id} {...attribs} blockOrdinal={blockOrdinal} />;
+        };
+
+        const replace = (domNode) => {
             // Ensure domNode and attribs exist before processing
             if (!domNode || !domNode.attribs || !domNode.attribs.id) {
                 return undefined;
@@ -75,28 +94,19 @@ export default function BlockRenderer({ content }) {
             // First, check for exact matches (more efficient and preserves order)
             for (const block of BLOCK_MAP) {
                 if (!block.startsWith && blockId === block.id) {
-                    const Component = block.component;
-                    return <Component key={blockId} {...domNode.attribs} />;
+                    return renderBlock(block, domNode.attribs);
                 }
             }
 
             // Then, check for startsWith matches (for blocks with dynamic IDs)
             for (const block of BLOCK_MAP) {
                 if (block.startsWith && blockId.startsWith(block.id)) {
-                    const Component = block.component;
-                    return <Component key={blockId} {...domNode.attribs} />;
+                    return renderBlock(block, domNode.attribs);
                 }
             }
 
             return undefined;
         };
-    }, []);
-
-    // Memoize parsed content to prevent re-parsing on every render
-    const parsedContent = useMemo(() => {
-        if (!content || typeof content !== 'string') {
-            return null;
-        }
 
         try {
             // Parse with replace function - html-react-parser preserves DOM order by default
@@ -110,7 +120,7 @@ export default function BlockRenderer({ content }) {
             // Fallback: render the content as-is if parsing fails
             return <div dangerouslySetInnerHTML={{ __html: content }} />;
         }
-    }, [content, replace]);
+    }, [content]);
 
     return parsedContent;
 }

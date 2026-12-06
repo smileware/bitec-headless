@@ -10,10 +10,13 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-export default function SimpleGalleryCarouselBlock(props) {
+export default function SimpleGalleryCarouselBlock({ blockOrdinal = 0, ...props }) {
     const [current, setCurrent] = useState(1);
-    const blockIndexRef = useRef(null);
-    
+    // Position of this carousel among the page's carousels (from BlockRenderer).
+    // It replaced a window-based counter, which crashed server rendering once the
+    // block data was prefetched on the server (500 on pages with this block).
+    const blockIndexRef = useRef(blockOrdinal);
+
     // Use React Query hook - automatically caches and deduplicates requests
     const { data, isLoading: loading, error } = useSimpleGalleryCarousel();
     
@@ -33,15 +36,7 @@ export default function SimpleGalleryCarouselBlock(props) {
         });
         
         const blockIndices = Object.keys(blocks).map(Number).sort((a, b) => a - b);
-        
-        if (blockIndexRef.current === null) {
-            // Use simple counter for block assignment
-            if (!window.simpleGalleryBlockCount) {
-                window.simpleGalleryBlockCount = 0;
-            }
-            blockIndexRef.current = window.simpleGalleryBlockCount++;
-        }
-        
+
         const blockIndex = blockIndices[blockIndexRef.current % blockIndices.length];
         const blockGalleries = blocks[blockIndex] || [];
         
