@@ -84,9 +84,10 @@ export default function LanguageSwitcher() {
 
     setIsOpen(false);
     setIsSwitching(true);
-    // Full-document navigation instead of router.push. English and Thai share the
-    // same `[...slug]` route, and this page's content streams in through a Suspense
-    // boundary. A client-side transition tries to swap one language's streamed
+    // Full-document navigation instead of router.push. English and Thai now have
+    // separate root layouts (app/(site) and app/th), which needs a full load anyway.
+    // Before that split they shared one route, and this page's content streams in
+    // through a Suspense boundary. A client-side transition tried to swap one language's streamed
     // segment for the other's in place, which leaves React's streaming placeholders
     // (#S:n) and the previous language's nodes in the DOM — producing duplicated,
     // zero-size GreenShift accordions that no longer respond to clicks. A hard

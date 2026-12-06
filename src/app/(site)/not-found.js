@@ -1,4 +1,4 @@
-import NotFoundState from './components/ui/NotFoundState';
+import NotFoundState from '../components/ui/NotFoundState';
 
 export default function NotFound() {
     return <NotFoundState />;

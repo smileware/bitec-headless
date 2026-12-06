@@ -1,10 +1,10 @@
-import { getPostBySlug } from "../../lib/news-activity";
-import { buildCanonicalPath, buildLanguageAlternates } from '../../lib/seoUrls';
-import { htmlToDescription, decodeEntities } from '../../lib/seoText';
-import { rewriteInternalLinks } from '../../lib/wpHtml';
-import ScriptLoader from '../../components/ScriptLoader';
+import { getPostBySlug } from "../../../lib/news-activity";
+import { buildCanonicalPath, buildLanguageAlternates } from '../../../lib/seoUrls';
+import { htmlToDescription, decodeEntities } from '../../../lib/seoText';
+import { rewriteInternalLinks } from '../../../lib/wpHtml';
+import ScriptLoader from '../../../components/ScriptLoader';
 import Image from 'next/image';
-import ShareButtons from "../../components/ShareButtons";
+import ShareButtons from "../../../components/ShareButtons";
 import { notFound } from 'next/navigation';
 
 // ISR: no paths are pre-rendered during the build. Each post is generated on its

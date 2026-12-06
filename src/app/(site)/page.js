@@ -1,9 +1,9 @@
-import { getPageBySlug } from './lib/api';
-import { resolvePageContext } from './lib/pageContext';
-import PrefetchedBlockContent from './components/PrefetchedBlockContent';
-import { injectCounterEndValues } from './lib/counterSsr';
-import { ensureSingleH1, rewriteInternalLinks } from './lib/wpHtml';
-import { resolveSeoMeta } from './lib/rankMath';
+import { getPageBySlug } from '../lib/api';
+import { resolvePageContext } from '../lib/pageContext';
+import PrefetchedBlockContent from '../components/PrefetchedBlockContent';
+import { injectCounterEndValues } from '../lib/counterSsr';
+import { ensureSingleH1, rewriteInternalLinks } from '../lib/wpHtml';
+import { resolveSeoMeta } from '../lib/rankMath';
 import { notFound } from 'next/navigation';
 
 export const revalidate = 7200;
@@ -73,6 +73,6 @@ export default function Home() {
   // never completes the Suspense reveal — content stays stranded in a hidden
   // `#S:n` placeholder (accordions unclickable, footer empty). Awaiting directly
   // is the only configuration where content actually renders. ISR caches the
-  // result so warm pages stay fast; footer parallelism is handled in layout.js.
+  // result so warm pages stay fast; footer parallelism is handled in components/layout/RootShell.js.
   return <HomeContent />;
 }

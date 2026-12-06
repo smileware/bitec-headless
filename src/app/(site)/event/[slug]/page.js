@@ -1,11 +1,11 @@
-import { getEventBySlug, getRelatedEvents } from "../../lib/event";
-import { buildCanonicalPath, buildLanguageAlternates } from '../../lib/seoUrls';
-import { htmlToDescription, decodeEntities } from '../../lib/seoText';
-import { rewriteInternalLinks } from '../../lib/wpHtml';
-import ScriptLoader from '../../components/ScriptLoader';
+import { getEventBySlug, getRelatedEvents } from "../../../lib/event";
+import { buildCanonicalPath, buildLanguageAlternates } from '../../../lib/seoUrls';
+import { htmlToDescription, decodeEntities } from '../../../lib/seoText';
+import { rewriteInternalLinks } from '../../../lib/wpHtml';
+import ScriptLoader from '../../../components/ScriptLoader';
 import Image from 'next/image';
-import ShareButtons from "../../components/ShareButtons";
-import EventCard from "../../components/ui/EventCard";
+import ShareButtons from "../../../components/ShareButtons";
+import EventCard from "../../../components/ui/EventCard";
 import { notFound } from 'next/navigation';
 
 export const revalidate = 7200;

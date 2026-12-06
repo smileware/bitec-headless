@@ -19,8 +19,9 @@ Next.js App Router frontend for BITEC. Content comes from **WordPress + WPML + G
 
 | Area | Path |
 |------|------|
-| Pages / catch-all | `src/app/page.js`, `[...slug]/page.js` |
-| CPT routes | `news/`, `event/`, `hotel/`, `gallery/`, `gallery-type/` (+ `th/` mirrors) |
+| Root layouts | `(site)/layout.js` (EN), `th/layout.js` (TH), shared `components/layout/RootShell.js` |
+| Pages / catch-all | `src/app/(site)/page.js`, `(site)/[...slug]/page.js` (+ `th/page.js`, `th/[...slug]/page.js` wrappers) |
+| CPT routes | `(site)/news/`, `event/`, `hotel/`, `gallery/`, `gallery-type/` (+ `th/` mirrors) |
 | Blocks | `components/BlockRenderer.js`, `components/block/` |
 | GraphQL libs | `lib/api.js`, `lib/block.js`, `lib/event.js`, etc. |
 | Block hooks | `hooks/useBlockQueries.js` |

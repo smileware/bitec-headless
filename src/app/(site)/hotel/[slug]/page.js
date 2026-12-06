@@ -1,11 +1,11 @@
-import { getHotelBySlug } from "../../lib/hotel";
-import { buildCanonicalPath, buildLanguageAlternates } from '../../lib/seoUrls';
-import { htmlToDescription, decodeEntities } from '../../lib/seoText';
-import { rewriteInternalLinks } from '../../lib/wpHtml';
-import ScriptLoader from '../../components/ScriptLoader';
+import { getHotelBySlug } from "../../../lib/hotel";
+import { buildCanonicalPath, buildLanguageAlternates } from '../../../lib/seoUrls';
+import { htmlToDescription, decodeEntities } from '../../../lib/seoText';
+import { rewriteInternalLinks } from '../../../lib/wpHtml';
+import ScriptLoader from '../../../components/ScriptLoader';
 import Image from 'next/image';
-import ShareButtons from "../../components/ShareButtons";
-import GallerySwiper from "../../components/GallerySwiper";
+import ShareButtons from "../../../components/ShareButtons";
+import GallerySwiper from "../../../components/GallerySwiper";
 import { notFound } from 'next/navigation';
 
 export const revalidate = 7200;

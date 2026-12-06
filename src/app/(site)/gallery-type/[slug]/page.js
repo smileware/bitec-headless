@@ -1,9 +1,9 @@
 "use client";
 import React from 'react';
 import { useState, useEffect } from 'react';
-import GalleryCard from '../../components/ui/GalleryCard';
-import { fetchContentApi } from '../../lib/clientContentApi';
-import NotFoundState from '../../components/ui/NotFoundState';
+import GalleryCard from '../../../components/ui/GalleryCard';
+import { fetchContentApi } from '../../../lib/clientContentApi';
+import NotFoundState from '../../../components/ui/NotFoundState';
 
 function useScreenSize() {
     const [isMobile, setIsMobile] = useState(false);

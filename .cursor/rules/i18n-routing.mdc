@@ -1,6 +1,6 @@
 ---
 description: Thai/English URL routing and WPML translation patterns
-globs: src/app/th/**/*.js,src/app/components/LanguageSwitcher.js,src/app/components/header/**/*.js,src/app/lib/languages.js,src/app/lib/header.js,src/app/**/page.js
+globs: src/app/th/**/*.js,src/app/(site)/**/*.js,src/app/components/layout/RootShell.js,src/app/components/LanguageSwitcher.js,src/app/components/header/**/*.js,src/app/lib/languages.js,src/app/lib/header.js,src/app/**/page.js
 alwaysApply: false
 ---
 
@@ -10,9 +10,12 @@ No next-intl. Language is the `/th` URL prefix (English has no prefix).
 
 | Kind | English | Thai |
 |------|---------|------|
-| WP pages | `/about` via `[...slug]` | `/th/about` via same catch-all |
-| Home | `page.js` → `/` | `/th` via `[...slug]` (slug `/`) |
-| CPT detail | `news/[slug]`, etc. | Mirror under `th/news/[slug]`, etc. |
+| Root layout | `(site)/layout.js` → `<html lang="en">` | `th/layout.js` → `<html lang="th">` |
+| WP pages | `/about` via `(site)/[...slug]` | `/th/about` via `th/[...slug]` (thin wrapper that calls the EN catch-all with slug `['th', …]`) |
+| Home | `(site)/page.js` → `/` | `th/page.js` → `/th` (same wrapper, slug `['th']`) |
+| CPT detail | `(site)/news/[slug]`, etc. | Mirror under `th/news/[slug]`, etc. |
+
+Both root layouts render `components/layout/RootShell.js` (header, footer, providers, metadata). EN routes must live inside the `(site)` route group, Thai routes inside `th/`; a page outside both has no root layout. Switching language is a full page load (different root layouts).
 
 ## Detection pattern (use everywhere)
 

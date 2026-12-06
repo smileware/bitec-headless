@@ -8,7 +8,7 @@ Headless Next.js (App Router) site for BITEC. CMS is WordPress + WPML + GreenShi
 - Page HTML from WP is rendered by `components/BlockRenderer.js`, which swaps `id="block-*"` nodes for React components in `components/block/`
 - Block data: `hooks/useBlockQueries.js` → `lib/block.js` → GraphQL; pages prefetch via `lib/prefetchBlockQueries.js` + `HydrationBoundary`
 - Core GraphQL client + page fetch: `lib/api.js`
-- Thai = `/th` URL prefix; CPT detail pages are mirrored under `src/app/th/`
+- Thai = `/th` URL prefix with its own root layout (`src/app/th/layout.js`, `<html lang="th">`); English routes live in the `src/app/(site)/` route group. CPT detail pages are mirrored under `src/app/th/`
 - Styles: Tailwind in `globals.css` + block/chrome SCSS in `css/scss/main.scss`
 
 ## Cursor rules

@@ -1,15 +1,15 @@
-import { getPageBySlug } from '../lib/api';
-import { resolvePageContext } from '../lib/pageContext';
-import { buildCanonicalPath, buildLanguageAlternates } from '../lib/seoUrls';
-import { buildBreadcrumb } from '../lib/structuredData';
-import { htmlToDescription, decodeEntities } from '../lib/seoText';
-import { resolveSeoMeta } from '../lib/rankMath';
-import { injectCounterEndValues } from '../lib/counterSsr';
-import { ensureSingleH1, rewriteInternalLinks } from '../lib/wpHtml';
-import JsonLd from '../components/JsonLd';
-import PrefetchedBlockContent from '../components/PrefetchedBlockContent';
+import { getPageBySlug } from '../../lib/api';
+import { resolvePageContext } from '../../lib/pageContext';
+import { buildCanonicalPath, buildLanguageAlternates } from '../../lib/seoUrls';
+import { buildBreadcrumb } from '../../lib/structuredData';
+import { htmlToDescription, decodeEntities } from '../../lib/seoText';
+import { resolveSeoMeta } from '../../lib/rankMath';
+import { injectCounterEndValues } from '../../lib/counterSsr';
+import { ensureSingleH1, rewriteInternalLinks } from '../../lib/wpHtml';
+import JsonLd from '../../components/JsonLd';
+import PrefetchedBlockContent from '../../components/PrefetchedBlockContent';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { renamedSlug } from '../lib/slugRenames';
+import { renamedSlug } from '../../lib/slugRenames';
 
 // ISR: pages render on first request, then serve from cache and revalidate in
 // the background every 30 min. generateStaticParams returns no paths so the build
@@ -179,7 +179,7 @@ export default function DynamicPage({ params }) {
   // never completes the Suspense reveal — content stays stranded in a hidden
   // `#S:n` placeholder (accordions unclickable, footer empty). Awaiting directly
   // is the only configuration where content actually renders. ISR caches the
-  // result so warm pages stay fast; footer parallelism is handled in layout.js.
+  // result so warm pages stay fast; footer parallelism is handled in components/layout/RootShell.js.
   //
   // Do NOT add a loading.js here or in src/app: it is an implicit Suspense
   // boundary, so the response starts streaming with HTTP 200 before notFound()

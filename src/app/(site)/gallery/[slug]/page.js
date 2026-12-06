@@ -1,9 +1,9 @@
-import { getGalleryBySlug } from "../../lib/gallery";
-import { buildCanonicalPath, buildLanguageAlternates } from '../../lib/seoUrls';
-import { decodeEntities } from '../../lib/seoText';
+import { getGalleryBySlug } from "../../../lib/gallery";
+import { buildCanonicalPath, buildLanguageAlternates } from '../../../lib/seoUrls';
+import { decodeEntities } from '../../../lib/seoText';
 import Image from 'next/image';
-import ShareButtons from "../../components/ShareButtons";
-import GallerySwiper from '../../components/GallerySwiper';
+import ShareButtons from "../../../components/ShareButtons";
+import GallerySwiper from '../../../components/GallerySwiper';
 import { notFound } from 'next/navigation';
 
 export const revalidate = 7200;
