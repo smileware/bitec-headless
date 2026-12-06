@@ -1,6 +1,7 @@
 import { gql } from 'graphql-request';
 import { cache } from 'react';
 import { graphQLClient, getGreenshiftScripts, extractGreenshiftCss } from './api';
+import { normalizeWordPressSlug } from './wpSlug';
 
 export const getEventBySlug = cache(getEventBySlugRaw);
 
@@ -63,7 +64,7 @@ async function getEventBySlugRaw(slug) {
         }
     `;
     
-    const variables = { slug };
+    const variables = { slug: normalizeWordPressSlug(slug) };
     const data = await graphQLClient.request(query, variables);
     const event = data.eventBy;
     

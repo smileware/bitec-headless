@@ -1,6 +1,7 @@
 import { gql } from "graphql-request";
 import { cache } from "react";
 import { graphQLClient, getGreenshiftScripts, extractGreenshiftCss } from "./api";
+import { normalizeWordPressSlug } from './wpSlug';
 
 export const getHotelBySlug = cache(getHotelBySlugRaw);
 
@@ -74,7 +75,7 @@ async function getHotelBySlugRaw(slug) {
         }
     `;
 
-    const variables = { slug };
+    const variables = { slug: normalizeWordPressSlug(slug) };
     const data = await graphQLClient.request(query, variables);
     const hotel = data.hotelBy;
 

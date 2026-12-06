@@ -6,6 +6,7 @@ import {
     getGreenshiftScripts,
     extractGreenshiftCss,
 } from './api';
+import { normalizeWordPressSlug } from './wpSlug';
 
 const NEWS_ACTIVITY_CATEGORY_IDS = {
     news: ['27', '28', '51', '53'],
@@ -134,12 +135,6 @@ async function postExistsInRest(slug, language) {
     return posts.length > 0;
 }
 
-function normalizeWordPressSlug(slug) {
-    // WordPress stores non-ASCII post_name values with lowercase percent
-    // escapes. Next route params can preserve uppercase escapes, which REST
-    // accepts but WPGraphQL's SLUG lookup compares case-sensitively.
-    return String(slug || '').replace(/%[0-9A-F]{2}/g, (escape) => escape.toLowerCase());
-}
 
 // Wrapped in React cache() so metadata + page body share one lookup per render
 // instead of hitting Cloudways twice. Route-level ISR provides the two-hour

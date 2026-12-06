@@ -1,12 +1,8 @@
 import { gql } from 'graphql-request';
 import { cache } from 'react';
 import { graphQLClient, requestGraphQL } from './api';
+import { normalizeWordPressSlug } from './wpSlug';
 
-function normalizeWordPressSlug(slug) {
-    // WordPress stores non-ASCII post_name values with lowercase percent
-    // escapes, while Next route params can preserve uppercase escapes.
-    return String(slug || '').replace(/%[0-9A-F]{2}/g, (escape) => escape.toLowerCase());
-}
 
 export const getGalleryBySlug = cache(getGalleryBySlugRaw);
 
