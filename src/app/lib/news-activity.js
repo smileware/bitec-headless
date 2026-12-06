@@ -150,6 +150,8 @@ async function getPostBySlugRaw(slug, language = 'en') {
                 slug
                 title
                 date
+                dateGmt
+                modifiedGmt
                 excerpt
                 content
                 language {

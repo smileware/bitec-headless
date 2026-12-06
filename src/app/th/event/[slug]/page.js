@@ -1,7 +1,9 @@
 import { getEventBySlug, getRelatedEvents } from "../../../lib/event";
-import { buildCanonicalPath, buildLanguageAlternates } from "../../../lib/seoUrls";
+import { buildCanonicalPath, buildCanonicalUrl, buildLanguageAlternates } from "../../../lib/seoUrls";
 import { htmlToDescription, decodeEntities } from "../../../lib/seoText";
 import { rewriteInternalLinks, demoteH1 } from "../../../lib/wpHtml";
+import { buildEventSchema } from '../../../lib/structuredData';
+import JsonLd from '../../../components/JsonLd';
 import ScriptLoader from "../../../components/ScriptLoader";
 import Image from 'next/image';
 import ShareButtons from "../../../components/ShareButtons";
@@ -56,8 +58,21 @@ export default async function EventPage({ params }) {
         notFound();
     }
 
+    const eventSchema = buildEventSchema({
+        name: decodeEntities(event.translations?.[0]?.title || event.title || ''),
+        url: buildCanonicalUrl({ slug: `event/${slug}`, language: 'th' }),
+        description: htmlToDescription(event.translations?.[0]?.content || event.content || ''),
+        image: event.featuredImage?.node?.sourceUrl,
+        startDate: event.eventFieldGroup?.eventStartdate,
+        endDate: event.eventFieldGroup?.eventEnddate,
+        hall: event.eventFieldGroup?.eventHall,
+        venues: event.eventLocation?.nodes?.map((node) => node?.name) || [],
+        language: 'th',
+    });
+
     return (
         <div>
+            <JsonLd data={eventSchema} id="schema-event" />
             {(event.translations?.[0]?.greenshiftInlineCss || event.greenshiftInlineCss) && (
                 <style dangerouslySetInnerHTML={{ __html: event.translations?.[0]?.greenshiftInlineCss || event.greenshiftInlineCss }} />
             )}

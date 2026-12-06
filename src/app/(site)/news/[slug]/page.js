@@ -1,7 +1,9 @@
 import { getPostBySlug } from "../../../lib/news-activity";
-import { buildCanonicalPath, buildLanguageAlternates } from '../../../lib/seoUrls';
+import { buildCanonicalPath, buildCanonicalUrl, buildLanguageAlternates } from '../../../lib/seoUrls';
 import { htmlToDescription, decodeEntities } from '../../../lib/seoText';
 import { rewriteInternalLinks, demoteH1 } from '../../../lib/wpHtml';
+import { buildNewsArticleSchema } from '../../../lib/structuredData';
+import JsonLd from '../../../components/JsonLd';
 import ScriptLoader from '../../../components/ScriptLoader';
 import Image from 'next/image';
 import ShareButtons from "../../../components/ShareButtons";
@@ -98,8 +100,19 @@ export default async function NewsPage({ params }) {
         return `${day} ${month} ${year}`;
     };
 
+    const articleSchema = buildNewsArticleSchema({
+        headline: decodeEntities(post.title || ''),
+        url: buildCanonicalUrl({ slug: `news/${slug}`, language: 'en' }),
+        description: htmlToDescription(post.excerpt || post.content || ''),
+        image: post.featuredImage?.node?.sourceUrl,
+        datePublished: post.dateGmt || post.date,
+        dateModified: post.modifiedGmt,
+        language: 'en',
+    });
+
     return (
         <div>
+            <JsonLd data={articleSchema} id="schema-article" />
             {post.greenshiftInlineCss && (
                 <style dangerouslySetInnerHTML={{ __html: post.greenshiftInlineCss }} />
             )}
