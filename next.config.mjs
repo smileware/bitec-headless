@@ -20,6 +20,17 @@ const nextConfig = {
   // Enable compression
   compress: true,
   // swcMinify is now default in Next.js 16, no need to specify
+  async rewrites() {
+    return [
+      // SEO audit #2: document links (Fact Sheet, Floor Plan…) are rewritten to
+      // www.bitec.co.th/wp-content/uploads/… by lib/wpHtml.js; serve them from
+      // the WordPress backend. Response headers (incl. its x-robots-tag) pass through.
+      {
+        source: '/wp-content/uploads/:path*',
+        destination: 'https://wordpress-1328545-5763448.cloudwaysapps.com/wp-content/uploads/:path*',
+      },
+    ];
+  },
   async redirects() {
     return [
       // SEO audit #2: the public Vercel alias is a full, indexable copy of the

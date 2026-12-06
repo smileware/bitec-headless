@@ -17,6 +17,12 @@ const WP_BACKEND_HOST = 'wordpress-1328545-5763448.cloudwaysapps.com';
 // links must keep pointing at the backend or they would 404 on the frontend.
 const WP_ONLY_PATH = /^\/(?:wp-content|wp-admin|wp-includes|wp-json|wp-login\.php|xmlrpc\.php)(?:\/|$)/i;
 
+// Downloadable documents (Fact Sheet, Floor Plan, tool kits) are linked through
+// our own domain: next.config proxies /wp-content/uploads/* to the backend, so
+// visitors see www.bitec.co.th in the URL they download or share. Images and
+// CSS stay on the backend host (no SEO gain, and they would cost bandwidth).
+const WP_DOCUMENT_PATH = /^\/wp-content\/uploads\/[^?#]+\.(?:pdf|zip|docx?|xlsx?|pptx?)(?:[?#]|$)/i;
+
 function toFrontendPath(rawPath) {
   // Split off ?query / #hash so trailing-slash clean-up only touches the path.
   const match = /^([^?#]*)(.*)$/.exec(rawPath || '');
@@ -40,7 +46,8 @@ function toFrontendPath(rawPath) {
  *   https://bitec-headless.vercel.app/about-bitec#awards → /about-bitec#awards
  *   https://wordpress-…cloudwaysapps.com/th/contact/     → /th/contact
  *   /plan-and-event/exhibition/                         → /plan-an-event/exhibition/
- * Media/PDF links under /wp-content stay on the backend (they only exist there).
+ *   https://wordpress-…cloudwaysapps.com/wp-content/uploads/x.pdf → /wp-content/uploads/x.pdf
+ * Other /wp-content links (images, CSS) stay on the backend host.
  *
  * @param {string} html
  * @returns {string}
@@ -57,6 +64,7 @@ export function rewriteInternalLinks(html) {
         if (!isVercel && !isBackend) return match;
 
         const path = rest.startsWith('/') ? rest : `/${rest}`;
+        if (isBackend && WP_DOCUMENT_PATH.test(path)) return `${attr}${quote}${path}${quote}`;
         if (isBackend && WP_ONLY_PATH.test(path)) return match;
 
         return `${attr}${quote}${toFrontendPath(path)}${quote}`;
