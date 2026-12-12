@@ -1497,3 +1497,138 @@ body {
     font-size: 18px;
   }
 }
+
+
+// Popup Maker popups (components/PopupManager.js). Size, position, padding and
+// corner radius come from Popup Maker as inline styles; this is the rest.
+// A modal <dialog> sits in the top layer; a popup with its overlay disabled
+// opens non-modal, so it needs its own fixed position and z-index.
+.bitec-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  &[open] {
+    animation: bitec-popup-in 0.2s ease-out;
+  }
+
+  .bitec-popup__inner {
+    position: relative;
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: var(--bitec-popup-padding, 24px);
+  }
+
+  // Sits over the content's corner, so it stays visible on images and
+  // dark backgrounds as well as on text.
+  .bitec-popup__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 18px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--s-accent);
+    }
+
+    &[data-delayed] {
+      animation: bitec-popup-close-reveal 1ms both;
+    }
+  }
+
+  .bitec-popup__title {
+    margin: 0 0 16px;
+    padding-right: 48px;
+    font-size: var(--f-h2);
+    line-height: 1.2;
+  }
+
+  .bitec-popup__content {
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+      vertical-align: middle;
+    }
+
+    // Full/wide-width blocks break out to the window width on a page
+    // (width: 100vw; margin-left: calc(50% - 50vw)). In a popup they fill the
+    // popup instead. !important beats GreenShift's per-block #id rules.
+    .alignfull,
+    .alignwide {
+      width: auto !important;
+      max-width: 100% !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+      left: auto !important;
+      right: auto !important;
+    }
+  }
+}
+
+@keyframes bitec-popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bitec-popup-close-reveal {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bitec-popup[open] {
+    animation: none;
+  }
+}

@@ -15,6 +15,7 @@ import { QueryProvider } from '../QueryProvider';
 import SiteHeader from './SiteHeader';
 import SiteFooter from './SiteFooter';
 import GlobalCmsStyles from './GlobalCmsStyles';
+import SitePopups from './SitePopups';
 import '../../globals.css';
 import '../../css/scss/main.scss';
 
@@ -107,6 +108,9 @@ export default function RootShell({ lang, children }) {
             <FluentFormHandler />
             <GreenShiftAccordion />
           </div>
+          <Suspense fallback={null}>
+            <SitePopups lang={lang} />
+          </Suspense>
           <SpeedInsights />
         </QueryProvider>
         <Analytics />

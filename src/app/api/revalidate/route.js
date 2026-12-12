@@ -12,6 +12,7 @@ const CONTENT_TYPES = new Set([
     'hotel',
     'navigation',
     'footer',
+    'popup',
 ]);
 const VALID_SLUG = /^[\p{L}\p{N}/_-]+$/u;
 
