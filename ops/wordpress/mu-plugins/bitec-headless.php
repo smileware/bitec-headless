@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: BITEC Headless Origin Controls
- * Description: Lean event REST API, Popup Maker popups for the frontend, targeted Next.js revalidation, an optional GraphQL origin gate, a hidden public user list, 301s from public backend pages to the frontend, and core REST wiring kept on wp_block.
- * Version: 1.5.1
+ * Description: Lean event REST API, Popup Maker popups for the frontend, a grayscale (mourning) mode setting, targeted Next.js revalidation, an optional GraphQL origin gate, a hidden public user list, 301s from public backend pages to the frontend, and core REST wiring kept on wp_block.
+ * Version: 1.6.0
  */
 
 defined('ABSPATH') || exit;
@@ -635,6 +635,133 @@ function bitec_headless_popups_rest(WP_REST_Request $request) {
     }
 }
 
+/**
+ * Grayscale (mourning) mode: Settings → Grayscale in wp-admin. The client sets
+ * how gray the site turns (0–100%), on every page or the home page only; the
+ * frontend reads /wp-json/bitec/v1/grayscale (tag wp:grayscale) and
+ * applies `filter: grayscale()` to <html>. Saving the page revalidates the site.
+ */
+const BITEC_GRAYSCALE_OPTION = 'bitec_grayscale';
+
+function bitec_headless_grayscale_defaults() {
+    return array(
+        'enabled' => false,
+        'amount' => 100,
+        'scope' => 'all',
+    );
+}
+
+function bitec_headless_grayscale_sanitize($input) {
+    $defaults = bitec_headless_grayscale_defaults();
+    $input = is_array($input) ? $input : array();
+    return array(
+        'enabled' => !empty($input['enabled']),
+        'amount' => isset($input['amount']) ? max(0, min(100, (int) $input['amount'])) : $defaults['amount'],
+        'scope' => isset($input['scope']) && $input['scope'] === 'home' ? 'home' : 'all',
+    );
+}
+
+function bitec_headless_grayscale_settings() {
+    return bitec_headless_grayscale_sanitize(wp_parse_args(
+        (array) get_option(BITEC_GRAYSCALE_OPTION, array()),
+        bitec_headless_grayscale_defaults()
+    ));
+}
+
+function bitec_headless_grayscale_rest() {
+    $settings = bitec_headless_grayscale_settings();
+    return array(
+        'enabled' => $settings['enabled'],
+        'amount' => $settings['amount'],
+        'scope' => $settings['scope'],
+    );
+}
+
+add_action('admin_init', function () {
+    register_setting('bitec_grayscale', BITEC_GRAYSCALE_OPTION, array(
+        'type' => 'array',
+        'sanitize_callback' => 'bitec_headless_grayscale_sanitize',
+        'default' => bitec_headless_grayscale_defaults(),
+        'show_in_rest' => false,
+    ));
+});
+
+add_action('admin_menu', function () {
+    add_options_page(
+        'Grayscale (ไว้อาลัย)',
+        'Grayscale (ไว้อาลัย)',
+        'manage_options',
+        'bitec-grayscale',
+        'bitec_headless_grayscale_page'
+    );
+});
+
+function bitec_headless_grayscale_page() {
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+    $settings = bitec_headless_grayscale_settings();
+    $name = BITEC_GRAYSCALE_OPTION;
+    ?>
+    <div class="wrap">
+        <h1>Grayscale (ไว้อาลัย)</h1>
+        <p>Turns the website black and white. Changes appear on the live site within about a minute of saving.<br>
+            ปรับหน้าเว็บเป็นโทนขาว-ดำ หลังกดบันทึก หน้าเว็บจะเปลี่ยนภายในประมาณ 1 นาที</p>
+        <form method="post" action="options.php">
+            <?php settings_fields('bitec_grayscale'); ?>
+            <table class="form-table" role="presentation">
+                <tr>
+                    <th scope="row">Status / สถานะ</th>
+                    <td><label><input type="checkbox" name="<?php echo esc_attr($name); ?>[enabled]" value="1" <?php checked($settings['enabled']); ?>>
+                        Turn on grayscale / เปิดโหมดขาว-ดำ</label></td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="bitec-grayscale-amount">Grayscale / ความเป็นขาว-ดำ</label></th>
+                    <td>
+                        <input type="range" id="bitec-grayscale-range" min="0" max="100" step="1" value="<?php echo esc_attr($settings['amount']); ?>" style="width:280px;vertical-align:middle">
+                        <input type="number" id="bitec-grayscale-amount" name="<?php echo esc_attr($name); ?>[amount]" min="0" max="100" step="1" value="<?php echo esc_attr($settings['amount']); ?>" class="small-text"> %
+                        <p class="description">0% = normal colours / สีปกติ, 100% = fully black and white / ขาว-ดำทั้งหมด</p>
+                        <div id="bitec-grayscale-preview" style="margin-top:10px;width:280px;height:36px;border-radius:4px;background:linear-gradient(90deg,#e30613,#f39200,#ffd500,#3aaa35,#009fe3,#662483);filter:grayscale(<?php echo esc_attr($settings['amount']); ?>%)"></div>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Pages / หน้าที่แสดง</th>
+                    <td>
+                        <label><input type="radio" name="<?php echo esc_attr($name); ?>[scope]" value="all" <?php checked($settings['scope'], 'all'); ?>> Whole website / ทุกหน้า</label><br>
+                        <label><input type="radio" name="<?php echo esc_attr($name); ?>[scope]" value="home" <?php checked($settings['scope'], 'home'); ?>> Home page only / เฉพาะหน้าแรก</label>
+                    </td>
+                </tr>
+            </table>
+            <?php submit_button(); ?>
+        </form>
+    </div>
+    <script>
+        (function () {
+            var range = document.getElementById('bitec-grayscale-range');
+            var amount = document.getElementById('bitec-grayscale-amount');
+            var preview = document.getElementById('bitec-grayscale-preview');
+            function sync(value) {
+                value = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
+                range.value = value;
+                amount.value = value;
+                preview.style.filter = 'grayscale(' + value + '%)';
+            }
+            range.addEventListener('input', function () { sync(range.value); });
+            amount.addEventListener('input', function () { sync(amount.value); });
+        })();
+    </script>
+    <?php
+}
+
+function bitec_headless_queue_grayscale_revalidation() {
+    $GLOBALS['bitec_headless_revalidation']['grayscale'] = array(
+        'contentType' => 'grayscale',
+        'paths' => array(),
+    );
+}
+add_action('add_option_' . BITEC_GRAYSCALE_OPTION, 'bitec_headless_queue_grayscale_revalidation');
+add_action('update_option_' . BITEC_GRAYSCALE_OPTION, 'bitec_headless_queue_grayscale_revalidation');
+
 function bitec_headless_register_rest_routes() {
     register_rest_route('bitec/v1', '/events', array(
         'methods' => WP_REST_Server::READABLE,
@@ -644,6 +771,11 @@ function bitec_headless_register_rest_routes() {
     register_rest_route('bitec/v1', '/popups', array(
         'methods' => WP_REST_Server::READABLE,
         'callback' => 'bitec_headless_popups_rest',
+        'permission_callback' => '__return_true',
+    ));
+    register_rest_route('bitec/v1', '/grayscale', array(
+        'methods' => WP_REST_Server::READABLE,
+        'callback' => 'bitec_headless_grayscale_rest',
         'permission_callback' => '__return_true',
     ));
 }

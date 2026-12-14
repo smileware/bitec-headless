@@ -16,6 +16,7 @@ import SiteHeader from './SiteHeader';
 import SiteFooter from './SiteFooter';
 import GlobalCmsStyles from './GlobalCmsStyles';
 import SitePopups from './SitePopups';
+import SiteGrayscale from './SiteGrayscale';
 import '../../globals.css';
 import '../../css/scss/main.scss';
 
@@ -110,6 +111,9 @@ export default function RootShell({ lang, children }) {
           </div>
           <Suspense fallback={null}>
             <SitePopups lang={lang} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <SiteGrayscale />
           </Suspense>
           <SpeedInsights />
         </QueryProvider>
