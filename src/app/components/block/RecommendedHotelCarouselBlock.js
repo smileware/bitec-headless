@@ -15,7 +15,7 @@ import 'swiper/css/pagination';
 
 export default function RecommendedHotelCarouselBlock(props) {
     const [currentSlide, setCurrentSlide] = useState(1);
-    const { data: hotels = [], isLoading: loading, error } = useRecommendedHotels(8);
+    const { data: hotels = [], isLoading: loading, error } = useRecommendedHotels(10);
 
     if (loading) {
         return (

@@ -79,8 +79,8 @@ function buildPrefetchJobs(ctx, blockIds) {
   }
 
   if (blockIds.has('block-recommended-hotel-carousel')) {
-    add(['recommendedHotels', 8, isTH], ({ signal }) =>
-      GetRecommendedHotels(8, isTH, { signal, throwOnError: true })
+    add(['recommendedHotels', 10, isTH], ({ signal }) =>
+      GetRecommendedHotels(10, isTH, { signal, throwOnError: true })
     );
   }
 
